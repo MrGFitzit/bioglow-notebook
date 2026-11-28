@@ -234,6 +234,9 @@ function featureOK(name) {
   return !framed;
 }
 var MIC_OK = featureOK('microphone') && !!(SR || (navigator.mediaDevices && window.MediaRecorder));
+/* Phones and tablets can't give the mic to speech-to-text and a recorder at the same time:
+   the recorder grabs it and the words stop. On those, use speech-to-text only. */
+var CAN_DO_BOTH = !(/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform || '')));
 var CAM_OK = featureOK('camera') && !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
 function Talker(textarea, button, onAudio, onBlocked) {
   var rec = null, mr = null, stream = null, chunks = [], active = false, base = '';
@@ -241,7 +244,7 @@ function Talker(textarea, button, onAudio, onBlocked) {
   function start() {
     active = true; setBtn(); base = textarea.value ? textarea.value.replace(/\s*$/, ' ') : '';
     hush();
-    if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder) {
+    if ((!SR || CAN_DO_BOTH) && navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder) {
       navigator.mediaDevices.getUserMedia({ audio: true }).then(function (s) {
         if (!active) { s.getTracks().forEach(function (t) { t.stop(); }); return; }
         stream = s; chunks = [];
@@ -258,7 +261,13 @@ function Talker(textarea, button, onAudio, onBlocked) {
         for (var i = 0; i < e.results.length; i++) { if (e.results[i].isFinal) fin += e.results[i][0].transcript; else tmp += e.results[i][0].transcript; }
         textarea.value = base + fin + tmp; textarea.dispatchEvent(new Event('input'));
       };
-      rec.onerror = function (e) { if (e && /not-allowed/.test(e.error || '')) blocked(); };
+      rec.onerror = function (e) {
+        var why = (e && e.error) || '';
+        if (/not-allowed/.test(why)) { blocked(); return; }
+        if (/no-speech|aborted/.test(why)) return;
+        stop(); var vn = document.getElementById('voiceNote');
+        if (vn) vn.textContent = 'The mic stopped listening. Tap the blue button again, or use the 🎤 on your keyboard.';
+      };
       rec.onend = function () { if (active) { base = textarea.value ? textarea.value.replace(/\s*$/, ' ') : ''; try { rec.start(); } catch (e) {} } };
       try { rec.start(); } catch (e) {}
     }
@@ -266,7 +275,8 @@ function Talker(textarea, button, onAudio, onBlocked) {
   function blocked() { if (!active) return; stop(); MIC_OK = false; if (onBlocked) onBlocked(); }
   function stop() {
     active = false; setBtn();
-    try { if (rec) rec.stop(); } catch (e) {}
+    try { if (rec) { rec.onend = null; rec.stop(); } } catch (e) {}
+    rec = null;
     try { if (mr && mr.state !== 'inactive') mr.stop(); } catch (e) {}
   }
   button.onclick = function () { active ? stop() : start(); };
