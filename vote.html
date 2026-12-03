@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Bville Botz Topic Vote</title>
+<meta name="theme-color" content="#0f1b2d">
+<style>
+  :root { --bg:#0f1b2d; --card:#17263d; --ink:#f3f7ff; --muted:#9db0cc; --glow:#7dffb0; --glow2:#5cc8ff; --warn:#ffcf5c; --bad:#ff7a7a; --r:18px; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { margin:0; background:var(--bg); color:var(--ink); font:18px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+  .wrap { max-width:760px; margin:0 auto; padding:16px 16px 120px; }
+  h1 { font-size:28px; margin:8px 0 4px; } h2 { font-size:22px; margin:16px 0 8px; }
+  .muted { color:var(--muted); font-size:16px; }
+  .brand { display:flex; align-items:center; gap:10px; font-weight:700; color:var(--glow); letter-spacing:.5px; }
+  .brand .dot { width:14px; height:14px; border-radius:50%; background:var(--glow); box-shadow:0 0 14px var(--glow); }
+  button { font:inherit; border:0; border-radius:var(--r); padding:14px 18px; background:var(--card); color:var(--ink); cursor:pointer; }
+  button:disabled { opacity:.4; cursor:not-allowed; }
+  .big { width:100%; font-size:22px; font-weight:700; padding:20px; margin:8px 0; }
+  .go { background:var(--glow); color:#06281a; }
+  .ghost { background:transparent; border:2px solid #2b4162; } .small { padding:8px 14px; font-size:16px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(130px,1fr)); gap:12px; }
+  .tile { background:var(--card); border-radius:var(--r); padding:16px 8px; text-align:center; font-size:18px; font-weight:600; }
+  .tile .pic { font-size:52px; display:block; line-height:1.1; margin-bottom:6px; }
+  .card { background:var(--card); border-radius:var(--r); padding:16px; margin:12px 0; }
+  .pinpad { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; }
+  .pinpad button { font-size:44px; padding:14px 0; }
+  .pindots { display:flex; gap:12px; justify-content:center; margin:14px 0; font-size:40px; min-height:56px; }
+  .pindots span { width:56px; height:56px; border-radius:14px; background:#22344f; display:flex; align-items:center; justify-content:center; }
+  input[type=password] { width:100%; font:inherit; font-size:20px; padding:14px; border-radius:14px; border:2px solid #2b4162; background:#0c1626; color:var(--ink); }
+  .err { background:var(--bad); color:#fff; padding:10px 14px; border-radius:14px; margin:8px 0; font-size:16px; }
+  .banner { background:var(--warn); color:#3a2a00; padding:10px 14px; border-radius:14px; margin:8px 0; font-size:16px; }
+  .spin { display:inline-block; width:18px; height:18px; border:3px solid #2b4162; border-top-color:var(--glow); border-radius:50%; animation:sp 1s linear infinite; vertical-align:-3px; }
+  @keyframes sp { to { transform:rotate(360deg); } }
+  /* topics */
+  .topics { display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:12px; margin-top:12px; }
+  .topic { background:var(--card); border-radius:var(--r); padding:14px; display:flex; flex-direction:column; gap:6px; border:3px solid transparent; }
+  .topic.has { border-color:var(--glow); }
+  .topic .top { display:flex; align-items:center; gap:10px; }
+  .topic .num { width:40px; height:40px; border-radius:50%; background:#fff; color:#0f1b2d; display:grid; place-items:center; font-weight:800; font-size:22px; flex:none; }
+  .topic .em { font-size:40px; line-height:1; }
+  .topic b { font-size:20px; line-height:1.15; }
+  .topic .why { font-size:15px; color:var(--muted); }
+  .topic .ctl { display:flex; align-items:center; justify-content:space-between; margin-top:6px; }
+  .topic .ctl button { width:56px; height:56px; padding:0; font-size:30px; font-weight:800; border-radius:16px; }
+  .topic .ctl .plus { background:var(--glow); color:#06281a; }
+  .topic .ctl .minus { background:#22344f; }
+  .topic .mine { display:flex; gap:4px; min-height:30px; align-items:center; font-size:26px; }
+  .left { position:fixed; left:0; right:0; bottom:0; background:rgba(15,27,45,.97); border-top:1px solid #22344f; padding:10px 16px; }
+  .left .wrap { padding:0; display:flex; gap:12px; align-items:center; }
+  .left .coins { font-size:30px; letter-spacing:4px; flex:1; } .left .coins small { font-size:16px; color:var(--muted); letter-spacing:0; display:block; }
+  .left button { flex:none; font-weight:800; font-size:20px; }
+  /* results */
+  .res { display:grid; gap:10px; }
+  .res .r { display:grid; grid-template-columns:44px 1fr 60px; gap:10px; align-items:center; }
+  .res .barbox { background:#0c1626; border-radius:12px; overflow:hidden; height:46px; position:relative; }
+  .res .barfill { height:100%; background:linear-gradient(90deg,var(--glow2),var(--glow)); border-radius:12px; }
+  .res .lab { position:absolute; left:12px; top:0; bottom:0; display:flex; align-items:center; font-weight:700; text-shadow:0 1px 3px #000; font-size:17px; }
+  .res .n { font-size:26px; font-weight:800; text-align:right; }
+  table { width:100%; border-collapse:collapse; font-size:16px; } td { padding:8px 6px; border-bottom:1px solid #22344f; }
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<script>
+/* ===== Settings: change these for a new vote ===== */
+var POLL_ID = 'topic1';          // change to start a fresh vote (old votes stay in the sheet)
+var VOTES = 3;                   // votes each kid can spend; vote.html?votes=5 overrides
+var TOPICS = [
+  { em:'🪸🌡️', name:'Save the coral reefs', why:'Warm, dirty water turns reefs white' },
+  { em:'🥤🐢', name:'Keep trash away from animals', why:'Animals eat trash or get stuck in it' },
+  { em:'🐢💡', name:'Help baby sea turtles', why:'Bright lights lead them away from the ocean' },
+  { em:'🐝🧴', name:'Bees and bug spray', why:'Bug spray can hurt bees' },
+  { em:'🌼🦋', name:'Plant flowers for bees', why:'All-grass yards leave bees hungry' },
+  { em:'🌳🛣️', name:'Plant trees by the highway', why:'Cutting trees means less clean air' },
+  { em:'🦊🏠', name:'New homes for animals', why:'When trees are cut, animals lose their homes' },
+  { em:'🍄🐿️', name:'Poison mushrooms', why:'Some mushrooms can make animals sick' },
+  { em:'☀️🦎', name:'Help animals beat the heat', why:'Hot days are hard for wildlife' }
+];
+var API_URL = "https://script.google.com/macros/s/AKfycby_Fzri9GMfnaYiHuNAHShSADiKP-nTDUtcoS5H230NowLLlXHn1ptGXvQDycoYBp30/exec";
+/* ================================================= */
+
+var qs = new URLSearchParams(location.search);
+if (+qs.get('votes') > 0) VOTES = Math.min(10, Math.floor(+qs.get('votes')));
+var COACH = qs.get('coach') === '1';
+if (qs.get('mock') === '1') API_URL = '';
+var PIN_PICS = ['🐞','🌟','🍎','🚀','🐢','🌈','⚽','🐸'];
+
+function api(fn) {
+  var args = Array.prototype.slice.call(arguments, 1);
+  if (!API_URL && window.MOCK_API) return Promise.resolve().then(function () { return window.MOCK_API[fn].apply(null, args); });
+  return fetch(API_URL, { method:'POST', redirect:'follow', headers:{ 'Content-Type':'text/plain;charset=utf-8' }, body:JSON.stringify({ fn:fn, args:args }) })
+    .then(function (r) { return r.json(); })
+    .then(function (j) { if (j && j.ok) return j.result; throw new Error((j && j.error) || 'Server error'); });
+}
+var $app = document.getElementById('app');
+function h(html) { $app.innerHTML = html; window.scrollTo(0, 0); }
+function $(s) { return document.querySelector(s); }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]; }); }
+function today() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+function say(t) { try { if (!window.speechSynthesis) return; speechSynthesis.cancel(); var u = new SpeechSynthesisUtterance(t); u.rate = .95; u.pitch = 1.1; speechSynthesis.speak(u); } catch (e) {} }
+function showErr(e) { var d = document.createElement('div'); d.className = 'err'; d.textContent = 'Something went wrong: ' + (e && e.message ? e.message : e) + '. Check the internet and try again.'; $app.appendChild(d); }
+function voteId(kidId) { return 'vote-' + POLL_ID + '-' + kidId; }
+
+/* ===== kid flow ===== */
+var K = {};
+function kidStart() {
+  h('<div class="brand"><span class="dot"></span>BVILLE BOTZ TOPIC VOTE</div><h1>Who are you?</h1><p class="muted">Tap your picture.</p><div class="grid" id="kids"><div class="muted"><span class="spin"></span> Loading…</div></div>');
+  api('listKids').then(function (kids) {
+    $('#kids').innerHTML = kids.map(function (k) { return '<button class="tile" data-id="' + esc(k.id) + '"><span class="pic">' + esc(k.avatar) + '</span>' + esc(k.name) + '</button>'; }).join('');
+    document.querySelectorAll('#kids .tile').forEach(function (b) { b.onclick = function () { kidPin(kids.filter(function (k) { return k.id === b.dataset.id; })[0]); }; });
+  }).catch(showErr);
+}
+function kidPin(kid) {
+  var pin = [];
+  h('<button class="ghost small" id="back">← Back</button><h1>' + esc(kid.avatar) + ' Hi ' + esc(kid.name) + '!</h1><p class="muted">Tap your 4 secret pictures.</p>' +
+    '<div class="pindots" id="pindots"></div><div class="pinpad" id="pinpad">' + PIN_PICS.map(function (p, i) { return '<button data-i="' + i + '">' + p + '</button>'; }).join('') +
+    '</div><p><button class="ghost small" id="undo">⌫ Undo</button></p><div id="msg"></div>');
+  function draw() { $('#pindots').innerHTML = [0,1,2,3].map(function (i) { return '<span>' + (pin[i] != null ? '⬤' : '') + '</span>'; }).join(''); }
+  draw();
+  $('#back').onclick = kidStart;
+  $('#undo').onclick = function () { pin.pop(); draw(); };
+  document.querySelectorAll('#pinpad button').forEach(function (b) { b.onclick = function () {
+    if (pin.length >= 4) return; pin.push(+b.dataset.i); draw();
+    if (pin.length < 4) return;
+    $('#msg').innerHTML = '<span class="spin"></span>';
+    api('kidSignIn', kid.id, pin).then(function (r) {
+      if (!r.ok) { $('#msg').innerHTML = '<div class="err">Oops, not the right pictures. Try again!</div>'; say('Oops, not the right pictures. Try again!'); pin = []; draw(); return; }
+      K = { id: kid.id, name: r.name, avatar: r.avatar, token: r.token, votes: TOPICS.map(function () { return 0; }) };
+      return api('myEntries', r.token).then(function (list) {
+        var mine = (list || []).filter(function (e) { return e.id === voteId(kid.id); })[0];
+        if (mine) alreadyVoted(mine); else ballot();
+      });
+    }).catch(function (e) { pin = []; draw(); showErr(e); });
+  }; });
+  say('Tap your four secret pictures.');
+}
+function used() { return K.votes.reduce(function (a, b) { return a + b; }, 0); }
+function ballot() {
+  h('<div class="brand"><span class="dot"></span>BVILLE BOTZ TOPIC VOTE</div><h1>' + esc(K.avatar) + ' Spend your ' + VOTES + ' votes!</h1>' +
+    '<p class="muted">Tap <b>+</b> to put a vote on a problem you want to fix. Put them all on one, or spread them out. Tap <b>−</b> to take one back.</p>' +
+    '<div class="topics" id="topics"></div>' +
+    '<div class="left"><div class="wrap"><div class="coins" id="coins"></div><button class="go" id="send">Send my votes</button></div></div>');
+  render();
+  $('#send').onclick = confirmVotes;
+  say('Spend your ' + VOTES + ' votes! Put them on the problems you want to fix the most.');
+}
+function render() {
+  var left = VOTES - used();
+  $('#topics').innerHTML = TOPICS.map(function (t, i) {
+    var n = K.votes[i];
+    return '<div class="topic' + (n ? ' has' : '') + '"><div class="top"><span class="num">' + (i + 1) + '</span><span class="em">' + t.em + '</span></div>' +
+      '<b>' + esc(t.name) + '</b><span class="why">' + esc(t.why) + '</span>' +
+      '<div class="ctl"><button class="minus" data-i="' + i + '" ' + (n ? '' : 'disabled') + ' aria-label="take back a vote">−</button>' +
+      '<span class="mine">' + (n ? new Array(n + 1).join('⭐') : '<span class="muted">0</span>') + '</span>' +
+      '<button class="plus" data-i="' + i + '" ' + (left ? '' : 'disabled') + ' aria-label="add a vote">+</button></div></div>';
+  }).join('');
+  $('#coins').innerHTML = new Array(left + 1).join('⭐') + new Array(VOTES - left + 1).join('▫️') + '<small>' + (left ? left + ' vote' + (left === 1 ? '' : 's') + ' left' : 'All votes used! Tap Send.') + '</small>';
+  $('#send').disabled = left !== 0;
+  document.querySelectorAll('.plus').forEach(function (b) { b.onclick = function () { if (VOTES - used() > 0) { K.votes[+b.dataset.i]++; render(); } }; });
+  document.querySelectorAll('.minus').forEach(function (b) { b.onclick = function () { if (K.votes[+b.dataset.i] > 0) { K.votes[+b.dataset.i]--; render(); } }; });
+}
+function summary(votes) {
+  return votes.map(function (n, i) { return n ? n + ' on #' + (i + 1) + ' ' + TOPICS[i].name : ''; }).filter(Boolean);
+}
+function confirmVotes() {
+  var lines = summary(K.votes);
+  h('<h1>Are you sure?</h1><p class="muted">You can only vote once.</p><div class="card">' +
+    lines.map(function (l) { return '<p style="font-size:20px;margin:6px 0">⭐ ' + esc(l) + '</p>'; }).join('') + '</div>' +
+    '<button class="big go" id="yes">Yes, send my votes!</button><button class="big ghost" id="no">Go back and change</button><div id="msg"></div>');
+  say('Are you sure? You can only vote once.');
+  $('#no').onclick = ballot;
+  $('#yes').onclick = function () {
+    $('#yes').disabled = true; $('#msg').innerHTML = '<span class="spin"></span> Sending…';
+    var entry = { id: voteId(K.id), date: today(), type: 'vote', title: 'Topic vote',
+      answers: [ { q: 'My topic votes', a: lines.join('; ') }, { q: 'vote-data', a: JSON.stringify({ poll: POLL_ID, votes: K.votes }) } ] };
+    api('saveEntry', K.token, entry).then(function (r) {
+      if (r && r.already) { alreadyVoted(null); return; }
+      h('<div style="text-align:center;padding-top:40px"><div style="font-size:90px">🎉</div><h1>Thanks, ' + esc(K.name) + '!</h1><p style="font-size:20px">Your votes are in. Coach Dallas will share the winner soon.</p></div>');
+      say('Thanks ' + K.name + '! Your votes are in.');
+    }).catch(function (e) { $('#yes').disabled = false; $('#msg').innerHTML = ''; showErr(e); });
+  };
+}
+function alreadyVoted(entry) {
+  var lines = [];
+  try { var d = JSON.parse(entry.answers.filter(function (a) { return a.q === 'vote-data'; })[0].a); lines = summary(d.votes); } catch (e) {}
+  h('<div style="text-align:center;padding-top:30px"><div style="font-size:80px">✅</div><h1>You already voted!</h1>' +
+    (lines.length ? '<div class="card" style="text-align:left">' + lines.map(function (l) { return '<p style="margin:6px 0">⭐ ' + esc(l) + '</p>'; }).join('') + '</div>' : '') +
+    '<p class="muted">Want to change it? Ask Coach Dallas.</p><button class="big ghost" id="home">Done</button></div>');
+  say('You already voted!');
+  $('#home').onclick = kidStart;
+}
+
+/* ===== coach results ===== */
+var C = {};
+function coachStart() {
+  h('<div class="brand"><span class="dot"></span>TOPIC VOTE · COACH</div><h1>Vote results</h1><p class="muted">Use your notebook coach password.</p>' +
+    '<input type="password" id="pw" placeholder="Coach password"><button class="big go" id="in">See results</button><div id="msg"></div>');
+  $('#in').onclick = function () {
+    $('#msg').innerHTML = '<span class="spin"></span>';
+    api('coachSignIn', $('#pw').value).then(function (r) {
+      if (!r.ok) { $('#msg').innerHTML = '<div class="err">' + esc(r.msg || 'Wrong password.') + '</div>'; return; }
+      C.token = r.token; results();
+    }).catch(showErr);
+  };
+}
+function results() {
+  h('<div class="brand"><span class="dot"></span>TOPIC VOTE · COACH</div><h1>Vote results</h1><div id="out"><span class="spin"></span> Counting…</div>');
+  Promise.all([api('coachEntries', C.token, ''), api('coachKids', C.token)]).then(function (res) {
+    var entries = res[0] || [], kids = (res[1] || []).filter(function (k) { return k.active; });
+    var tot = TOPICS.map(function () { return 0; }), who = {};
+    entries.forEach(function (e) {
+      if (String(e.id).indexOf('vote-' + POLL_ID + '-') !== 0) return;
+      try { var d = JSON.parse(e.answers.filter(function (a) { return a.q === 'vote-data'; })[0].a); d.votes.forEach(function (n, i) { tot[i] = (tot[i] || 0) + (+n || 0); }); who[e.kidId] = summary(d.votes).join('; '); } catch (x) {}
+    });
+    var max = Math.max.apply(null, tot.concat([1]));
+    var order = TOPICS.map(function (t, i) { return i; }).sort(function (a, b) { return tot[b] - tot[a] || a - b; });
+    var voted = kids.filter(function (k) { return who[k.id]; }), waiting = kids.filter(function (k) { return !who[k.id]; });
+    $('#out').innerHTML = '<p class="muted">' + voted.length + ' of ' + kids.length + ' kids have voted.</p><div class="res">' +
+      order.map(function (i) {
+        return '<div class="r"><span style="font-size:30px">' + TOPICS[i].em.slice(0, 2) + '</span><div class="barbox"><div class="barfill" style="width:' + Math.round(tot[i] / max * 100) + '%"></div><span class="lab">#' + (i + 1) + ' ' + esc(TOPICS[i].name) + '</span></div><span class="n">' + tot[i] + '</span></div>';
+      }).join('') + '</div>' +
+      '<h2>Who voted</h2><table>' + voted.map(function (k) { return '<tr><td style="font-size:26px;width:44px">' + esc(k.avatar) + '</td><td><b>' + esc(k.name) + '</b><br><span class="muted">' + esc(who[k.id]) + '</span></td></tr>'; }).join('') +
+      waiting.map(function (k) { return '<tr style="opacity:.55"><td style="font-size:26px">' + esc(k.avatar) + '</td><td><b>' + esc(k.name) + '</b> · not yet</td></tr>'; }).join('') + '</table>' +
+      '<button class="big ghost" id="again">↻ Refresh</button>' +
+      '<p class="muted">To let a kid vote again, delete their "Topic vote" row in the Entries tab of the notebook sheet.</p>';
+    $('#again').onclick = results;
+  }).catch(showErr);
+}
+
+if (COACH) coachStart(); else kidStart();
+</script>
+</body>
+</html>
