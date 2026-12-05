@@ -67,19 +67,22 @@
 var POLL_ID = 'topic1';          // change to start a fresh vote (old votes stay in the sheet)
 var VOTES = 3;                   // votes each kid can spend; vote.html?votes=5 overrides
 var TOPICS = [
-  { em:'🪸🌡️', name:'Save the coral reefs', why:'Warm, dirty water turns reefs white' },
+  { em:'🪸🌡️', off:true, name:'Save the coral reefs', why:'Warm, dirty water turns reefs white' },
   { em:'🥤🐢', name:'Keep trash away from animals', why:'Animals eat trash or get stuck in it' },
-  { em:'🐢💡', name:'Help baby sea turtles', why:'Bright lights lead them away from the ocean' },
+  { em:'🐢💡', off:true, name:'Help baby sea turtles', why:'Bright lights lead them away from the ocean' },
   { em:'🐝🧴', name:'Bees and bug spray', why:'Bug spray can hurt bees' },
   { em:'🌼🦋', name:'Plant flowers for bees', why:'All-grass yards leave bees hungry' },
   { em:'🌳🛣️', name:'Plant trees by the highway', why:'Cutting trees means less clean air' },
   { em:'🦊🏠', name:'New homes for animals', why:'When trees are cut, animals lose their homes' },
-  { em:'🍄🐿️', name:'Poison mushrooms', why:'Some mushrooms can make animals sick' },
-  { em:'☀️🦎', name:'Help animals beat the heat', why:'Hot days are hard for wildlife' }
+  { em:'🍄🐿️', off:true, name:'Poison mushrooms', why:'Some mushrooms can make animals sick' },
+  { em:'☀️🦎', off:true, name:'Help animals beat the heat', why:'Hot days are hard for wildlife' }
 ];
+// off:true hides a topic but keeps its slot, so votes already cast still count in the right place.
 var API_URL = "https://script.google.com/macros/s/AKfycby_Fzri9GMfnaYiHuNAHShSADiKP-nTDUtcoS5H230NowLLlXHn1ptGXvQDycoYBp30/exec";
 /* ================================================= */
 
+var VIS = TOPICS.map(function (t, i) { return i; }).filter(function (i) { return !TOPICS[i].off; });
+function numOf(i) { return VIS.indexOf(i) + 1; }
 var qs = new URLSearchParams(location.search);
 if (+qs.get('votes') > 0) VOTES = Math.min(10, Math.floor(+qs.get('votes')));
 var COACH = qs.get('coach') === '1';
@@ -147,9 +150,9 @@ function ballot() {
 }
 function render() {
   var left = VOTES - used();
-  $('#topics').innerHTML = TOPICS.map(function (t, i) {
-    var n = K.votes[i];
-    return '<div class="topic' + (n ? ' has' : '') + '"><div class="top"><span class="num">' + (i + 1) + '</span><span class="em">' + t.em + '</span></div>' +
+  $('#topics').innerHTML = VIS.map(function (i) {
+    var t = TOPICS[i], n = K.votes[i];
+    return '<div class="topic' + (n ? ' has' : '') + '"><div class="top"><span class="num">' + numOf(i) + '</span><span class="em">' + t.em + '</span></div>' +
       '<b>' + esc(t.name) + '</b><span class="why">' + esc(t.why) + '</span>' +
       '<div class="ctl"><button class="minus" data-i="' + i + '" ' + (n ? '' : 'disabled') + ' aria-label="take back a vote">−</button>' +
       '<span class="mine">' + (n ? new Array(n + 1).join('⭐') : '<span class="muted">0</span>') + '</span>' +
@@ -161,7 +164,7 @@ function render() {
   document.querySelectorAll('.minus').forEach(function (b) { b.onclick = function () { if (K.votes[+b.dataset.i] > 0) { K.votes[+b.dataset.i]--; render(); } }; });
 }
 function summary(votes) {
-  return votes.map(function (n, i) { return n ? n + ' on #' + (i + 1) + ' ' + TOPICS[i].name : ''; }).filter(Boolean);
+  return votes.map(function (n, i) { return n && TOPICS[i] ? n + ' on ' + (TOPICS[i].off ? '' : '#' + numOf(i) + ' ') + TOPICS[i].name + (TOPICS[i].off ? ' (removed)' : '') : ''; }).filter(Boolean);
 }
 function confirmVotes() {
   var lines = summary(K.votes);
@@ -213,13 +216,14 @@ function results() {
       if (String(e.id).indexOf('vote-' + POLL_ID + '-') !== 0) return;
       try { var d = JSON.parse(e.answers.filter(function (a) { return a.q === 'vote-data'; })[0].a); d.votes.forEach(function (n, i) { tot[i] = (tot[i] || 0) + (+n || 0); }); who[e.kidId] = summary(d.votes).join('; '); } catch (x) {}
     });
-    var max = Math.max.apply(null, tot.concat([1]));
-    var order = TOPICS.map(function (t, i) { return i; }).sort(function (a, b) { return tot[b] - tot[a] || a - b; });
+    var max = Math.max.apply(null, VIS.map(function (i) { return tot[i]; }).concat([1]));
+    var offVotes = TOPICS.reduce(function (a, t, i) { return a + (t.off ? tot[i] : 0); }, 0);
+    var order = VIS.slice().sort(function (a, b) { return tot[b] - tot[a] || a - b; });
     var voted = kids.filter(function (k) { return who[k.id]; }), waiting = kids.filter(function (k) { return !who[k.id]; });
     $('#out').innerHTML = '<p class="muted">' + voted.length + ' of ' + kids.length + ' kids have voted.</p><div class="res">' +
       order.map(function (i) {
-        return '<div class="r"><span style="font-size:30px">' + TOPICS[i].em.slice(0, 2) + '</span><div class="barbox"><div class="barfill" style="width:' + Math.round(tot[i] / max * 100) + '%"></div><span class="lab">#' + (i + 1) + ' ' + esc(TOPICS[i].name) + '</span></div><span class="n">' + tot[i] + '</span></div>';
-      }).join('') + '</div>' +
+        return '<div class="r"><span style="font-size:30px">' + TOPICS[i].em.slice(0, 2) + '</span><div class="barbox"><div class="barfill" style="width:' + Math.round(tot[i] / max * 100) + '%"></div><span class="lab">#' + numOf(i) + ' ' + esc(TOPICS[i].name) + '</span></div><span class="n">' + tot[i] + '</span></div>';
+      }).join('') + '</div>' + (offVotes ? '<p class="muted">' + offVotes + ' vote' + (offVotes === 1 ? ' was' : 's were') + ' on removed ideas (not counted above).</p>' : '') +
       '<h2>Who voted</h2><table>' + voted.map(function (k) { return '<tr><td style="font-size:26px;width:44px">' + esc(k.avatar) + '</td><td><b>' + esc(k.name) + '</b><br><span class="muted">' + esc(who[k.id]) + '</span></td></tr>'; }).join('') +
       waiting.map(function (k) { return '<tr style="opacity:.55"><td style="font-size:26px">' + esc(k.avatar) + '</td><td><b>' + esc(k.name) + '</b> · not yet</td></tr>'; }).join('') + '</table>' +
       '<button class="big ghost" id="again">↻ Refresh</button>' +
