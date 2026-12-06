@@ -126,8 +126,33 @@ function $$(s) { return Array.prototype.slice.call(document.querySelectorAll(s))
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]; }); }
 function today() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
 function plain(html) { var d = document.createElement('div'); d.innerHTML = html; return d.textContent; }
-function say(t) { try { if (!window.speechSynthesis) return; speechSynthesis.cancel(); var u = new SpeechSynthesisUtterance(plain(t)); u.rate = .92; u.pitch = 1.1; speechSynthesis.speak(u); } catch (e) {} }
-function hush() { try { speechSynthesis.cancel(); } catch (e) {} }
+/* Glow voice (ElevenLabs Ruby Roo). Every fixed line is recorded in one "audio sprite" file,
+   audio/bee/glow.mp3. audio/bee/manifest.json maps each line to [start, seconds] in that file;
+   the key is the line's text in lowercase letters and digits only. Lines without a clip (like a
+   kid's own typed question) or a missing file fall back to the browser voice. say() takes one line or a list. */
+var CLIPS = {}, AUD = new Audio(), SAYQ = [], SAID = window.__said = {}, AUD_OK = false, CLIP_T = null;
+AUD.preload = 'auto';
+fetch('audio/bee/manifest.json').then(function (r) { return r.ok ? r.json() : {}; }).then(function (m) {
+  CLIPS = m || {};
+  AUD.addEventListener('loadedmetadata', function () { AUD_OK = true; });
+  AUD.addEventListener('error', function () { AUD_OK = false; });
+  AUD.src = 'audio/bee/glow.mp3'; AUD.load();
+}).catch(function () {});
+function vkey(t) { return plain(t).toLowerCase().replace(/[^a-z0-9]/g, ''); }
+function say(t) { hush(); SAYQ = [].concat(t).map(plain).filter(function (x) { return x.trim(); }); SAYQ.forEach(function (x) { SAID[vkey(x)] = x; }); sayNext(); }
+function sayNext() {
+  var t = SAYQ.shift(); if (!t) return;
+  var c = CLIPS[vkey(t)];
+  if (c && AUD_OK) {
+    try { AUD.currentTime = c[0]; } catch (e) { return browserSay(t); }
+    AUD.play().then(function () { CLIP_T = setTimeout(function () { AUD.pause(); sayNext(); }, c[1] * 1000 + 120); })
+      .catch(function () { browserSay(t); });
+    return;
+  }
+  browserSay(t);
+}
+function browserSay(t) { try { if (!window.speechSynthesis) return sayNext(); var u = new SpeechSynthesisUtterance(t); u.rate = .92; u.pitch = 1.1; u.onend = sayNext; speechSynthesis.speak(u); } catch (e) {} }
+function hush() { SAYQ = []; clearTimeout(CLIP_T); try { AUD.pause(); } catch (e) {} try { speechSynthesis.cancel(); } catch (e) {} }
 function showErr(e) { var d = document.createElement('div'); d.className = 'err'; d.textContent = 'Something went wrong: ' + (e && e.message ? e.message : e) + '. Check the internet and try again.'; $app.appendChild(d); }
 function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
 
@@ -180,7 +205,7 @@ function kidPin(kid) {
 function story(html) { return '<div class="card story"><button class="speak" id="spk" title="Read it to me">🔊</button>' + html + '</div>'; }
 function wireSpeak(html) { var b = $('#spk'); if (b) b.onclick = function () { say(html); }; }
 function intro() {
-  var s = 'Hi ' + esc(K.name) + '! You are a <b>Bee Detective</b>. Fly through 5 levels to learn why bees are in trouble. ' +
+  var s = 'Hi there! You are a <b>Bee Detective</b>. Fly through 5 levels to learn why bees are in trouble. ' +
     'Collect <b>pollen</b> 🟡 for right answers. After each level, put a question in your <b>Wonder Jar</b> 🫙. ' +
     'At the end, you will have your own questions to ask the plant expert at the nursery!';
   h('<div class="brand">🐝 BEE DETECTIVE</div><h1>' + esc(K.avatar) + ' Your mission</h1>' + story(s) + '<button class="big go" id="go">Let\'s fly! 🐝</button>');
@@ -230,7 +255,7 @@ function sortGame(opts, done) {
       if (ok) { right++; addPollen(10); }
       $('#fb').className = 'feedback ' + (ok ? 'ok' : 'bad');
       $('#fb').innerHTML = (ok ? '🟡 Yes! ' : 'Not quite. ') + esc(it.why) + '<br><button class="go small" id="nx" style="margin-top:8px">Next ▶</button>';
-      say((ok ? 'Yes! ' : 'Not quite. ') + it.why);
+      say([ok ? 'Yes!' : 'Not quite.', it.why]);
       $('#nx').onclick = function () { idx++; show(); };
     }; });
   }
@@ -252,7 +277,7 @@ function quiz(q, choices, rightIdx, why, done) {
     var fb = box.querySelector('#qfb');
     fb.className = 'feedback ' + (i === rightIdx ? 'ok' : 'bad');
     fb.innerHTML = (i === rightIdx ? '🟡 Right! ' : 'Good try! ') + esc(why) + '<br><button class="go small" id="qnx" style="margin-top:8px">Next ▶</button>';
-    say((i === rightIdx ? 'Right! ' : 'Good try! ') + why);
+    say([i === rightIdx ? 'Right!' : 'Good try!', why]);
     fb.querySelector('#qnx').onclick = done;
   }; });
 }
@@ -432,8 +457,8 @@ function level5(i) {
       function round() {
         if (r >= rounds.length) { checklist(); return; }
         var R = rounds[r], good = R.good, ch = R.ch;
-        h(levelHead(i, 'Which question gets a better answer?'));
-        quiz('Round ' + (r + 1) + ': Which question will teach us more?', ch, good, R.why, function () { r++; round(); });
+        h(levelHead(i, 'Round ' + (r + 1) + ' of 3'));
+        quiz('Which question will teach us more?', ch, good, R.why, function () { r++; round(); });
       }
       round();
       function checklist() {
