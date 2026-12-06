@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Bee Detective Game · Bville Botz</title>
+<meta name="theme-color" content="#ffc400">
+<style>
+  :root { --bg:#fff8dc; --card:#ffffff; --ink:#3b2a00; --muted:#7a6230; --gold:#ffc400; --gold2:#ffdd55; --green:#3fa34d; --red:#e05a47; --blue:#3b82c4; --r:20px; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { margin:0; background:var(--bg); color:var(--ink); font:19px/1.4 "Trebuchet MS",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+  body { background-image:radial-gradient(circle at 12px 12px,#ffe9a8 2px,transparent 3px); background-size:28px 28px; }
+  .wrap { max-width:760px; margin:0 auto; padding:14px 16px 110px; }
+  h1 { font-size:30px; margin:8px 0 6px; line-height:1.15; } h2 { font-size:23px; margin:14px 0 8px; }
+  .muted { color:var(--muted); font-size:17px; }
+  .brand { display:flex; align-items:center; gap:8px; font-weight:800; color:#8a6400; letter-spacing:.5px; font-size:16px; }
+  button { font:inherit; border:0; border-radius:var(--r); padding:14px 18px; background:var(--card); color:var(--ink); cursor:pointer; box-shadow:0 3px 0 #e2c46b; }
+  button:active { transform:translateY(2px); box-shadow:0 1px 0 #e2c46b; }
+  button:disabled { opacity:.4; cursor:not-allowed; }
+  .big { width:100%; font-size:22px; font-weight:800; padding:18px; margin:8px 0; }
+  .go { background:var(--gold); color:#3b2a00; box-shadow:0 4px 0 #c99a00; }
+  .ghost { background:transparent; border:2px solid #e2c46b; box-shadow:none; } .small { padding:8px 14px; font-size:16px; }
+  .card { background:var(--card); border-radius:var(--r); padding:16px; margin:12px 0; border:3px solid #f1d784; }
+  .story { font-size:21px; line-height:1.5; }
+  .story b { background:#fff1b8; padding:0 4px; border-radius:6px; }
+  .speak { float:right; margin:0 0 6px 10px; font-size:26px; padding:6px 12px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(130px,1fr)); gap:12px; }
+  .tile { background:var(--card); border-radius:var(--r); padding:16px 8px; text-align:center; font-size:18px; font-weight:700; }
+  .tile .pic { font-size:52px; display:block; line-height:1.1; margin-bottom:6px; }
+  .pinpad { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; }
+  .pinpad button { font-size:44px; padding:14px 0; }
+  .pindots { display:flex; gap:12px; justify-content:center; margin:14px 0; font-size:40px; min-height:56px; }
+  .pindots span { width:56px; height:56px; border-radius:14px; background:#fff1b8; display:flex; align-items:center; justify-content:center; }
+  input[type=password], textarea { width:100%; font:inherit; font-size:20px; padding:14px; border-radius:14px; border:3px solid #e2c46b; background:#fff; color:var(--ink); }
+  .err { background:var(--red); color:#fff; padding:10px 14px; border-radius:14px; margin:8px 0; font-size:16px; }
+  .spin { display:inline-block; width:18px; height:18px; border:3px solid #f1d784; border-top-color:#8a6400; border-radius:50%; animation:sp 1s linear infinite; vertical-align:-3px; }
+  @keyframes sp { to { transform:rotate(360deg); } }
+  /* top bar */
+  .hud { position:fixed; left:0; right:0; bottom:0; background:rgba(255,248,220,.97); border-top:3px solid #f1d784; padding:8px 16px; z-index:5; }
+  .hud .wrap { padding:0; display:flex; align-items:center; gap:12px; }
+  .trail { flex:1; display:flex; align-items:center; gap:4px; font-size:22px; }
+  .trail .stop { width:34px; height:34px; border-radius:50%; background:#fff; border:3px solid #e2c46b; display:grid; place-items:center; font-size:16px; font-weight:800; }
+  .trail .stop.done { background:var(--gold); }
+  .trail .line { flex:1; height:4px; background:repeating-linear-gradient(90deg,#e2c46b 0 6px,transparent 6px 12px); }
+  .pollen { font-weight:800; font-size:20px; white-space:nowrap; }
+  .jarbtn { font-size:22px; padding:6px 10px; white-space:nowrap; flex:none; }
+  @media (max-width:460px) { .trail .stop { width:26px; height:26px; font-size:13px; } .trail { font-size:18px; gap:2px; } .pollen { font-size:17px; } }
+  /* map */
+  .map { display:grid; gap:12px; margin-top:10px; }
+  .lvl { display:flex; align-items:center; gap:14px; text-align:left; font-size:20px; font-weight:800; padding:14px 16px; }
+  .lvl .em { font-size:40px; } .lvl small { display:block; font-weight:400; font-size:16px; color:var(--muted); }
+  .lvl.done { background:#eaf7e6; box-shadow:0 3px 0 #9bd49d; }
+  .lvl.locked { opacity:.45; }
+  /* sort & choice games */
+  .item { font-size:44px; padding:10px; background:#fff; border-radius:18px; border:3px solid #f1d784; text-align:center; }
+  .item small { display:block; font-size:16px; font-weight:700; }
+  .bins { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:12px; }
+  .bins button { font-size:20px; font-weight:800; padding:18px 8px; }
+  .yes { background:#dff3da; box-shadow:0 4px 0 #8fc98a; }
+  .no { background:#ffe2d6; box-shadow:0 4px 0 #e7a58f; }
+  .feedback { min-height:56px; font-size:19px; font-weight:700; margin-top:10px; padding:10px 14px; border-radius:14px; }
+  .feedback.ok { background:#dff3da; } .feedback.bad { background:#ffe2d6; }
+  .choices { display:grid; gap:10px; }
+  .choices button { text-align:left; font-size:20px; font-weight:700; }
+  .choices button.right { background:#dff3da; } .choices button.wrong { background:#ffe2d6; }
+  /* yard */
+  .yard { display:grid; grid-template-columns:repeat(5,1fr); gap:6px; background:#7cc36b; padding:10px; border-radius:20px; }
+  .yard button { aspect-ratio:1; font-size:34px; padding:0; background:#97d686; box-shadow:none; border-radius:12px; }
+  .bees { font-size:30px; min-height:44px; text-align:center; letter-spacing:4px; margin:8px 0; }
+  .palette { display:flex; gap:10px; justify-content:center; margin:10px 0; flex-wrap:wrap; }
+  .palette button { font-size:34px; padding:8px 12px; border:3px solid transparent; }
+  .palette button.on { border-color:#8a6400; background:#fff1b8; }
+  /* match */
+  .match { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .match button { font-size:18px; font-weight:700; min-height:70px; }
+  .match button.sel { background:#fff1b8; outline:3px solid #8a6400; }
+  .match button.got { background:#dff3da; box-shadow:none; opacity:.75; }
+  /* wonder jar */
+  .jar { background:#fffdf3; border:3px dashed #c99a00; border-radius:24px; padding:14px; }
+  .wq { display:block; width:100%; text-align:left; font-size:19px; margin:8px 0; padding:14px 16px; }
+  .wq.on { background:#fff1b8; outline:3px solid #8a6400; }
+  .qlist li { margin:8px 0; font-size:20px; }
+  .check li { margin:6px 0; }
+  .center { text-align:center; }
+  .bigemoji { font-size:90px; line-height:1.1; }
+  .fly { display:inline-block; animation:fly 2.4s ease-in-out infinite; }
+  @keyframes fly { 0%,100%{transform:translate(0,0) rotate(-6deg)} 50%{transform:translate(18px,-10px) rotate(6deg)} }
+  table { width:100%; border-collapse:collapse; font-size:17px; } td { padding:8px 6px; border-bottom:1px solid #f1d784; vertical-align:top; }
+  @media print { .hud, button { display:none !important; } body { background:#fff; } }
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<div class="hud" id="hud" style="display:none"><div class="wrap"><div class="trail" id="trail"></div><span class="pollen" id="pollen"></span><button class="jarbtn" id="jarbtn" title="My Wonder Jar">🫙</button></div></div>
+<script>
+/* ===== Bee Detective Game =====
+   Kids sign in with their notebook picture + PIN, play 5 short levels, and fill a
+   "Wonder Jar" with questions for the plant expert. At the end their questions are
+   saved to the notebook as a 'research' entry. Coach sees everyone's questions at
+   bee-game.html?coach=1 (notebook coach password). ?guest=1 plays without saving. */
+var API_URL = "https://script.google.com/macros/s/AKfycby_Fzri9GMfnaYiHuNAHShSADiKP-nTDUtcoS5H230NowLLlXHn1ptGXvQDycoYBp30/exec";
+var qs = new URLSearchParams(location.search);
+var COACH = qs.get('coach') === '1';
+if (qs.get('mock') === '1') API_URL = '';
+var PIN_PICS = ['🐞','🌟','🍎','🚀','🐢','🌈','⚽','🐸'];
+
+function api(fn) {
+  var args = Array.prototype.slice.call(arguments, 1);
+  if (!API_URL) return Promise.resolve().then(function () { return MOCK[fn].apply(null, args); });
+  return fetch(API_URL, { method:'POST', redirect:'follow', headers:{ 'Content-Type':'text/plain;charset=utf-8' }, body:JSON.stringify({ fn:fn, args:args }) })
+    .then(function (r) { return r.json(); })
+    .then(function (j) { if (j && j.ok) return j.result; throw new Error((j && j.error) || 'Server error'); });
+}
+var MOCK = {
+  listKids: function () { return [{ id:'k1', name:'Test Kid', avatar:'🦊' }]; },
+  kidSignIn: function () { return { ok:true, name:'Test Kid', avatar:'🦊', token:'t' }; },
+  saveEntry: function (t, e) { console.log('SAVE', JSON.stringify(e)); return { ok:true, id:e.id }; },
+  coachSignIn: function () { return { ok:true, token:'c' }; },
+  coachKids: function () { return [{ id:'k1', name:'Test Kid', avatar:'🦊', active:true }, { id:'k2', name:'Other Kid', avatar:'🐢', active:true }]; },
+  coachEntries: function () { return [{ id:'beegame-k1-1', kidId:'k1', type:'research', answers:[{ q:'Question 1', a:'Which flowers bloom in fall?' }, { q:'Question 2', a:'Were these plants sprayed?' }, { q:'Pollen score', a:'120' }] }]; }
+};
+var $app = document.getElementById('app');
+function h(html) { $app.innerHTML = html; window.scrollTo(0, 0); }
+function $(s) { return document.querySelector(s); }
+function $$(s) { return Array.prototype.slice.call(document.querySelectorAll(s)); }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]; }); }
+function today() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+function plain(html) { var d = document.createElement('div'); d.innerHTML = html; return d.textContent; }
+function say(t) { try { if (!window.speechSynthesis) return; speechSynthesis.cancel(); var u = new SpeechSynthesisUtterance(plain(t)); u.rate = .92; u.pitch = 1.1; speechSynthesis.speak(u); } catch (e) {} }
+function hush() { try { speechSynthesis.cancel(); } catch (e) {} }
+function showErr(e) { var d = document.createElement('div'); d.className = 'err'; d.textContent = 'Something went wrong: ' + (e && e.message ? e.message : e) + '. Check the internet and try again.'; $app.appendChild(d); }
+function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+
+/* ===== game state ===== */
+var K = { name:'Bee Detective', avatar:'🐝' };
+var G = { pollen:0, done:[false,false,false,false,false], jar:[] };
+function addPollen(n) { G.pollen += n; hud(); }
+function hud() {
+  $('#hud').style.display = 'block';
+  $('#trail').innerHTML = '<span class="fly">🐝</span>' + G.done.map(function (d, i) { return (i ? '<span class="line"></span>' : '') + '<span class="stop' + (d ? ' done' : '') + '">' + (i + 1) + '</span>'; }).join('') + '<span class="line"></span><span>🌼</span>';
+  $('#pollen').textContent = '🟡 ' + G.pollen;
+  $('#jarbtn').textContent = '🫙 ' + G.jar.length;
+  $('#jarbtn').onclick = jarView;
+}
+
+/* ===== sign in (same pictures + PIN as the notebook) ===== */
+function kidStart() {
+  h('<div class="center"><div class="bigemoji"><span class="fly">🐝</span></div><h1>Bee Detective Game</h1><p class="muted">Get ready for our trip to the native plant nursery!</p></div>' +
+    '<h2>Who are you?</h2><p class="muted">Tap your picture.</p><div class="grid" id="kids"><div class="muted"><span class="spin"></span> Loading…</div></div>' +
+    '<p class="center"><button class="ghost small" id="guest">Play without saving</button></p>');
+  $('#guest').onclick = function () { K = { name:'Bee Detective', avatar:'🐝', guest:true }; intro(); };
+  api('listKids').then(function (kids) {
+    $('#kids').innerHTML = kids.map(function (k) { return '<button class="tile" data-id="' + esc(k.id) + '"><span class="pic">' + esc(k.avatar) + '</span>' + esc(k.name) + '</button>'; }).join('');
+    $$('#kids .tile').forEach(function (b) { b.onclick = function () { kidPin(kids.filter(function (k) { return k.id === b.dataset.id; })[0]); }; });
+  }).catch(showErr);
+}
+function kidPin(kid) {
+  var pin = [];
+  h('<button class="ghost small" id="back">← Back</button><h1>' + esc(kid.avatar) + ' Hi ' + esc(kid.name) + '!</h1><p class="muted">Tap your 4 secret pictures.</p>' +
+    '<div class="pindots" id="pindots"></div><div class="pinpad" id="pinpad">' + PIN_PICS.map(function (p, i) { return '<button data-i="' + i + '">' + p + '</button>'; }).join('') +
+    '</div><p><button class="ghost small" id="undo">⌫ Undo</button></p><div id="msg"></div>');
+  function draw() { $('#pindots').innerHTML = [0,1,2,3].map(function (i) { return '<span>' + (pin[i] != null ? '⬤' : '') + '</span>'; }).join(''); }
+  draw();
+  $('#back').onclick = kidStart;
+  $('#undo').onclick = function () { pin.pop(); draw(); };
+  $$('#pinpad button').forEach(function (b) { b.onclick = function () {
+    if (pin.length >= 4) return; pin.push(+b.dataset.i); draw();
+    if (pin.length < 4) return;
+    $('#msg').innerHTML = '<span class="spin"></span>';
+    api('kidSignIn', kid.id, pin).then(function (r) {
+      if (!r.ok) { $('#msg').innerHTML = '<div class="err">Oops, not the right pictures. Try again!</div>'; say('Oops, not the right pictures. Try again!'); pin = []; draw(); return; }
+      K = { id:kid.id, name:r.name, avatar:r.avatar, token:r.token };
+      intro();
+    }).catch(function (e) { pin = []; draw(); showErr(e); });
+  }; });
+  say('Tap your four secret pictures.');
+}
+
+/* ===== intro + map ===== */
+function story(html) { return '<div class="card story"><button class="speak" id="spk" title="Read it to me">🔊</button>' + html + '</div>'; }
+function wireSpeak(html) { var b = $('#spk'); if (b) b.onclick = function () { say(html); }; }
+function intro() {
+  var s = 'Hi ' + esc(K.name) + '! You are a <b>Bee Detective</b>. Fly through 5 levels to learn why bees are in trouble. ' +
+    'Collect <b>pollen</b> 🟡 for right answers. After each level, put a question in your <b>Wonder Jar</b> 🫙. ' +
+    'At the end, you will have your own questions to ask the plant expert at the nursery!';
+  h('<div class="brand">🐝 BEE DETECTIVE</div><h1>' + esc(K.avatar) + ' Your mission</h1>' + story(s) + '<button class="big go" id="go">Let\'s fly! 🐝</button>');
+  wireSpeak(s); say(s); hud();
+  $('#go').onclick = map;
+}
+var LEVELS = [
+  { em:'🍓', name:'Pollen Power', sub:'Why do we need bees?', run:level1 },
+  { em:'🐝', name:'Bee Mix-Up', sub:'So many kinds of bees', run:level2 },
+  { em:'🌼', name:'Bee Buffet Yard', sub:'Problem 1: not enough flowers', run:level3 },
+  { em:'🧴', name:'Spray or Wait?', sub:'Problem 2: bug spray', run:level4 },
+  { em:'🪴', name:'Nursery Mission', sub:'Get ready for the expert', run:level5 }
+];
+function map() {
+  hush();
+  var next = G.done.indexOf(false);
+  h('<div class="brand">🐝 BEE DETECTIVE</div><h1>Pick your level</h1><p class="muted">Play them in order. You can replay any level you finished.</p><div class="map">' +
+    LEVELS.map(function (L, i) {
+      var cls = G.done[i] ? 'done' : (i > next && next !== -1 ? 'locked' : '');
+      return '<button class="lvl ' + cls + '" data-i="' + i + '" ' + (cls === 'locked' ? 'disabled' : '') + '><span class="em">' + L.em + '</span><span>Level ' + (i + 1) + ': ' + L.name + '<small>' + L.sub + (G.done[i] ? ' · done ✅' : '') + '</small></span></button>';
+    }).join('') + '</div>' + (next === -1 ? '<button class="big go" id="fin">🫙 See my expert questions</button>' : ''));
+  $$('.lvl').forEach(function (b) { b.onclick = function () { LEVELS[+b.dataset.i].run(+b.dataset.i); }; });
+  if ($('#fin')) $('#fin').onclick = finish;
+  hud();
+}
+function levelHead(i, sub) { return '<div class="brand">🐝 LEVEL ' + (i + 1) + ' · ' + esc(LEVELS[i].name.toUpperCase()) + '</div><h1>' + LEVELS[i].em + ' ' + sub + '</h1>'; }
+
+/* generic: a story screen, then a game */
+function storyThen(i, title, s, next) {
+  h(levelHead(i, title) + story(s) + '<button class="big go" id="go">Play! ▶</button>');
+  wireSpeak(s); say(s);
+  $('#go').onclick = function () { hush(); next(); };
+}
+
+/* generic sort game: items one at a time into two bins */
+function sortGame(opts, done) {
+  var items = shuffle(opts.items), idx = 0, right = 0;
+  function show() {
+    if (idx >= items.length) { done(right, items.length); return; }
+    var it = items[idx];
+    $('#sg').innerHTML = '<p class="muted">' + (idx + 1) + ' of ' + items.length + '</p><div class="item">' + it.em + '<small>' + esc(it.name) + '</small></div>' +
+      '<div class="bins"><button class="yes" data-v="1">' + opts.yes + '</button><button class="no" data-v="0">' + opts.no + '</button></div><div class="feedback" id="fb"></div>';
+    say(it.name);
+    $$('#sg .bins button').forEach(function (b) { b.onclick = function () {
+      $$('#sg .bins button').forEach(function (x) { x.disabled = true; });
+      var ok = (+b.dataset.v === 1) === it.yes;
+      if (ok) { right++; addPollen(10); }
+      $('#fb').className = 'feedback ' + (ok ? 'ok' : 'bad');
+      $('#fb').innerHTML = (ok ? '🟡 Yes! ' : 'Not quite. ') + esc(it.why) + '<br><button class="go small" id="nx" style="margin-top:8px">Next ▶</button>';
+      say((ok ? 'Yes! ' : 'Not quite. ') + it.why);
+      $('#nx').onclick = function () { idx++; show(); };
+    }; });
+  }
+  show();
+}
+
+/* generic multiple choice */
+function quiz(q, choices, rightIdx, why, done) {
+  var box = document.createElement('div');
+  box.className = 'card';
+  box.innerHTML = '<h2 style="margin-top:0">' + esc(q) + '</h2><div class="choices">' + choices.map(function (c, i) { return '<button data-i="' + i + '">' + esc(c) + '</button>'; }).join('') + '</div><div class="feedback" id="qfb"></div>';
+  $app.appendChild(box);
+  say(q);
+  box.querySelectorAll('.choices button').forEach(function (b) { b.onclick = function () {
+    var i = +b.dataset.i;
+    box.querySelectorAll('.choices button').forEach(function (x) { x.disabled = true; });
+    box.querySelectorAll('.choices button')[rightIdx].classList.add('right');
+    if (i !== rightIdx) b.classList.add('wrong'); else addPollen(20);
+    var fb = box.querySelector('#qfb');
+    fb.className = 'feedback ' + (i === rightIdx ? 'ok' : 'bad');
+    fb.innerHTML = (i === rightIdx ? '🟡 Right! ' : 'Good try! ') + esc(why) + '<br><button class="go small" id="qnx" style="margin-top:8px">Next ▶</button>';
+    say((i === rightIdx ? 'Right! ' : 'Good try! ') + why);
+    fb.querySelector('#qnx').onclick = done;
+  }; });
+}
+
+/* ===== Wonder Jar: pick or write a question for the expert ===== */
+function wonder(i, ideas) {
+  hush();
+  var picked = {};
+  var s = 'Great detective work! Now think like a scientist. What do you <b>wonder</b>? Tap the questions you want to ask the plant expert, or write your own.';
+  h(levelHead(i, 'Wonder Jar time! 🫙') + story(s) + '<div class="jar">' +
+    ideas.map(function (q, n) { return '<button class="wq" data-n="' + n + '">❓ ' + esc(q) + '</button>'; }).join('') +
+    '<p style="margin:12px 0 6px"><b>Or write your own question:</b></p><textarea id="own" rows="2" placeholder="I wonder…"></textarea></div>' +
+    '<div class="feedback" id="jfb"></div><button class="big go" id="put">Put in my jar 🫙</button>');
+  wireSpeak(s); say(s);
+  $$('.wq').forEach(function (b) { b.onclick = function () { var n = b.dataset.n; picked[n] = !picked[n]; b.classList.toggle('on', !!picked[n]); }; });
+  $('#put').onclick = function () {
+    var add = ideas.filter(function (q, n) { return picked[n]; });
+    var own = $('#own').value.trim();
+    if (own) add.push(own.charAt(0).toUpperCase() + own.slice(1) + (/[?.!]$/.test(own) ? '' : '?'));
+    if (!add.length) { $('#jfb').className = 'feedback bad'; $('#jfb').textContent = 'Pick at least one question, or write your own!'; say('Pick at least one question, or write your own!'); return; }
+    add.forEach(function (q) { if (G.jar.indexOf(q) === -1) G.jar.push(q); });
+    if (own) addPollen(30); else addPollen(10);
+    G.done[i] = true; hud();
+    var last = G.done.indexOf(false) === -1;
+    h('<div class="center"><div class="bigemoji">🫙✨</div><h1>Level ' + (i + 1) + ' done!</h1><p style="font-size:21px">You have <b>' + G.jar.length + '</b> question' + (G.jar.length === 1 ? '' : 's') + ' in your Wonder Jar and <b>' + G.pollen + '</b> pollen 🟡.</p>' +
+      (own ? '<p class="muted">+30 pollen for writing your own question!</p>' : '') + '</div>' +
+      '<button class="big go" id="nx">' + (last ? '🫙 See my expert questions' : 'Next level ▶') + '</button><button class="big ghost" id="mp">Level map</button>');
+    say('Level ' + (i + 1) + ' done!');
+    $('#nx').onclick = last ? finish : map;
+    $('#mp').onclick = map;
+  };
+}
+function jarView() {
+  hush();
+  h('<div class="brand">🫙 MY WONDER JAR</div><h1>My questions</h1>' +
+    (G.jar.length ? '<div class="jar"><ol class="qlist">' + G.jar.map(function (q, n) { return '<li>' + esc(q) + ' <button class="ghost small" data-n="' + n + '" title="Take out">✖</button></li>'; }).join('') + '</ol></div>' : '<p class="muted">Empty so far. Finish a level to add questions!</p>') +
+    '<button class="big go" id="back">Back to the levels</button>');
+  $$('.qlist button').forEach(function (b) { b.onclick = function () { G.jar.splice(+b.dataset.n, 1); hud(); jarView(); }; });
+  $('#back').onclick = map;
+}
+
+/* ===== Level 1: Pollen Power (sort foods) ===== */
+function level1(i) {
+  storyThen(i, 'Why do we need bees?',
+    'Bees fly from flower to flower to drink a sweet juice called <b>nectar</b>. Yellow dust called <b>pollen</b> sticks to their fuzzy bodies. ' +
+    'When a bee carries pollen to the next flower, the plant can make fruit and seeds. That is <b>pollination</b>! ' +
+    'Bees and other pollinators help make about <b>1 out of every 3 bites</b> of food we eat. But some plants, like corn and wheat, use the <b>wind</b> instead. Can you sort them?',
+    function () {
+      h(levelHead(i, 'Who helps this food grow?') + '<p class="muted">Tap 🐝 if bees help this food grow, or 🌬️ if the wind does the job.</p><div id="sg"></div>');
+      sortGame({ yes:'🐝 Bees help', no:'🌬️ Wind does it', items:[
+        { em:'🍎', name:'Apple', yes:true, why:'Apple flowers need bees to carry pollen.' },
+        { em:'🍓', name:'Strawberry', yes:true, why:'Bees help strawberries grow big and round.' },
+        { em:'🎃', name:'Pumpkin', yes:true, why:'Pumpkin flowers need bees, especially squash bees.' },
+        { em:'🫐', name:'Blueberry', yes:true, why:'Bumble bees are great at pollinating blueberries.' },
+        { em:'🥒', name:'Cucumber', yes:true, why:'Cucumber flowers need bees to make cucumbers.' },
+        { em:'🌽', name:'Corn', yes:false, why:'Corn pollen blows in the wind. It does not need bees.' },
+        { em:'🍞', name:'Bread (wheat)', yes:false, why:'Wheat is a grass, and the wind moves its pollen.' },
+        { em:'🍚', name:'Rice', yes:false, why:'Rice is a grass too. It does not need bees.' }
+      ]}, function () {
+        h(levelHead(i, 'Quick question'));
+        quiz('What do we call it when pollen moves from flower to flower?', ['Pollution', 'Pollination', 'Photosynthesis'], 1,
+          'Pollination helps plants make fruit and seeds.', function () {
+            wonder(i, ['Which plants here need bees the most?', 'Which fruits or vegetables can we grow at home to help bees?', 'Besides bees, what other animals help pollinate plants?']);
+          });
+      });
+    });
+}
+
+/* ===== Level 2: Bee Mix-Up (match bees to facts) ===== */
+function level2(i) {
+  storyThen(i, 'So many kinds of bees!',
+    'When you think of a bee, you might picture a honey bee. But there are about <b>4,000 kinds of bees</b> in the United States! ' +
+    'Most bees do <b>not</b> live in a hive. Many live alone, and lots of them make nests in little holes in the <b>ground</b>. That means lots of different bees, which is <b>biodiversity</b>!',
+    function () {
+      var pairs = [
+        { a:'🍯 Honey bee', b:'Lives in a big hive and makes honey' },
+        { a:'🐝 Bumble bee', b:'Big and fuzzy, buzzes to shake out pollen' },
+        { a:'⛏️ Mining bee', b:'Digs its nest in the ground' },
+        { a:'🧱 Mason bee', b:'Nests in little holes in wood or stems' }
+      ];
+      var left = shuffle(pairs.map(function (p, n) { return { t:p.a, n:n }; })), right = shuffle(pairs.map(function (p, n) { return { t:p.b, n:n }; }));
+      var sel = null, got = 0;
+      h(levelHead(i, 'Match the bee!') + '<p class="muted">Tap a bee, then tap what it does.</p><div class="match" id="m"></div><div class="feedback" id="fb"></div>');
+      var html = '';
+      for (var r = 0; r < pairs.length; r++) html += '<button data-s="L" data-n="' + left[r].n + '">' + esc(left[r].t) + '</button><button data-s="R" data-n="' + right[r].n + '">' + esc(right[r].t) + '</button>';
+      $('#m').innerHTML = html;
+      $$('#m button').forEach(function (b) { b.onclick = function () {
+        if (b.classList.contains('got')) return;
+        if (!sel || sel.dataset.s === b.dataset.s) { if (sel) sel.classList.remove('sel'); sel = b; b.classList.add('sel'); say(b.textContent); return; }
+        if (sel.dataset.n === b.dataset.n) {
+          sel.classList.remove('sel'); sel.classList.add('got'); b.classList.add('got'); got++; addPollen(15);
+          $('#fb').className = 'feedback ok'; $('#fb').textContent = '🟡 Match!'; say('Match!');
+          if (got === pairs.length) setTimeout(function () {
+            quiz('About how many kinds of bees live in the United States?', ['About 4', 'About 40', 'About 4,000'], 2,
+              'There are about 4,000 kinds! That is a lot of biodiversity.', function () {
+                wonder(i, ['Which kinds of bees live near us?', 'Do the bees here nest in the ground, and how can we keep their nests safe?', 'Do different bees like different flowers?']);
+              });
+          }, 600);
+        } else { $('#fb').className = 'feedback bad'; $('#fb').textContent = 'Try again!'; say('Try again!'); sel.classList.remove('sel'); }
+        sel = null;
+      }; });
+    });
+}
+
+/* ===== Level 3: Bee Buffet Yard (plant flowers, bees come) ===== */
+function level3(i) {
+  storyThen(i, 'Problem 1: Not enough flowers',
+    'Bees need flowers to eat from spring all the way to fall. A yard with only grass is like a restaurant with no food! ' +
+    'Bees like <b>blue, purple, and yellow</b> flowers best. Flowers that grow naturally where we live are called <b>native</b> flowers, and they are great bee food. ' +
+    'Turn this grassy yard into a <b>Bee Buffet</b>!',
+    function () {
+      var cells = []; for (var n = 0; n < 15; n++) cells.push('');
+      var FL = [{ e:'🪻', c:'purple', bee:true }, { e:'🌼', c:'yellow', bee:true }, { e:'🌻', c:'yellow', bee:true }, { e:'💠', c:'blue', bee:true }, { e:'🌹', c:'red', bee:false }];
+      var pick = 0, shown = {};
+      h(levelHead(i, 'Build a Bee Buffet') + '<p class="muted">Pick a flower, then tap the grass to plant it. Watch the bees come!</p>' +
+        '<div class="palette" id="pal"></div><div class="bees" id="bees"></div><div class="yard" id="yard"></div><div class="feedback" id="fb"></div><div id="after"></div>');
+      $('#pal').innerHTML = FL.map(function (f, n) { return '<button data-n="' + n + '" class="' + (n === pick ? 'on' : '') + '">' + f.e + '</button>'; }).join('');
+      $$('#pal button').forEach(function (b) { b.onclick = function () { pick = +b.dataset.n; $$('#pal button').forEach(function (x) { x.classList.toggle('on', x === b); }); }; });
+      function draw() {
+        $('#yard').innerHTML = cells.map(function (c, n) { return '<button data-n="' + n + '">' + (c === '' ? '' : FL[c].e) + '</button>'; }).join('');
+        var beeFlowers = cells.filter(function (c) { return c !== '' && FL[c].bee; }).length;
+        var reds = cells.filter(function (c) { return c !== '' && !FL[c].bee; }).length;
+        var bees = Math.floor(beeFlowers / 2);
+        $('#bees').innerHTML = bees ? new Array(bees + 1).join('🐝') : '<span class="muted" style="font-size:17px">No bees yet… they are hungry!</span>';
+        if (reds && !shown.red) { shown.red = 1; $('#fb').className = 'feedback bad'; $('#fb').textContent = 'Hmm, the bees skipped the red rose. Bees can\'t see red very well. Try blue, purple, or yellow!'; say($('#fb').textContent); }
+        if (beeFlowers >= 8 && !shown.win) {
+          shown.win = 1; addPollen(40);
+          $('#fb').className = 'feedback ok'; $('#fb').textContent = '🟡 Buzz buzz! Your Bee Buffet is open. More flowers means more bee food!'; say($('#fb').textContent);
+          $('#after').innerHTML = '<button class="big go" id="nx">Next ▶</button>';
+          $('#nx').onclick = function () {
+            h(levelHead(i, 'Quick question'));
+            quiz('Which flower colors do bees like best?', ['Red and black', 'Blue, purple, and yellow', 'White only'], 1,
+              'Bees see blue, purple, and yellow really well.', function () {
+                wonder(i, ['Which native flowers are best for bees here?', 'Which flowers bloom in fall and winter, when bees have less food?', 'Can we grow bee flowers in a small pot?', 'Which flower seeds should we put in our Bee Buffet Kit?']);
+              });
+          };
+        }
+        $$('#yard button').forEach(function (b) { b.onclick = function () { cells[+b.dataset.n] = cells[+b.dataset.n] === pick ? '' : pick; draw(); }; });
+      }
+      draw();
+    });
+}
+
+/* ===== Level 4: Spray or Wait? ===== */
+function level4(i) {
+  storyThen(i, 'Problem 2: Bug spray',
+    'Some people use bug spray in yards and gardens to get rid of pests. But bees are bugs too! ' +
+    'Some sprays can make bees sick, especially if they land on flowers while bees are visiting. ' +
+    'People can help by spraying less, reading the label, and never spraying flowers when bees are busy. Is each idea safer for bees, or risky?',
+    function () {
+      h(levelHead(i, 'Safer or risky?') + '<p class="muted">Tap 🐝 if it is safer for bees, or ⚠️ if it is risky.</p><div id="sg"></div>');
+      sortGame({ yes:'🐝 Safer for bees', no:'⚠️ Risky', items:[
+        { em:'🌸🧴🐝', name:'Spraying flowers while bees are visiting them', yes:false, why:'The spray can land right on the bees. Wait!' },
+        { em:'🧤🌿', name:'Pulling weeds by hand', yes:true, why:'No spray needed, so bees stay safe.' },
+        { em:'📖🧴', name:'Reading the label and using only a little', yes:true, why:'The label tells you how to use it more safely.' },
+        { em:'🧴🧴🧴', name:'Spraying the whole yard "just in case"', yes:false, why:'Extra spray means more chances to hurt bees.' },
+        { em:'🌙🏡', name:'Waiting until evening, when bees are home', yes:true, why:'Most bees are back in their nests by evening.' },
+        { em:'🚪🐝', name:'Hanging a "Bees Are Busy!" sign', yes:true, why:'It reminds people to think before they spray!' }
+      ]}, function () {
+        wonder(i, ['Do you sell plants that were never sprayed with bug spray that hurts bees?', 'How can people get rid of pests without hurting bees?', 'What should people look for on a bug spray label?', 'Which plants help keep pests away naturally?']);
+      });
+    });
+}
+
+/* ===== Level 5: Nursery Mission ===== */
+function level5(i) {
+  storyThen(i, 'Nursery Mission',
+    'Soon we visit a <b>native plant nursery</b>, a place that grows plants that belong in our area. The people there are plant experts! ' +
+    'Good detectives ask good questions. Questions that start with <b>Which, How, Why,</b> or <b>What if</b> get the best answers. Let\'s practice!',
+    function () {
+      var rounds = [
+        { ch:['Do bees like flowers?', 'Which flowers here do bees visit the most?'], good:1, why:'"Do" questions get a yes or no. "Which" questions get real answers!' },
+        { ch:['How can a kid help bees at home?', 'Is a garden nice?'], good:0, why:'"How" questions help us learn what to do.' },
+        { ch:['Are plants green?', 'Why are native plants better for bees than other plants?'], good:1, why:'"Why" questions help us understand.' }
+      ];
+      var r = 0;
+      function round() {
+        if (r >= rounds.length) { checklist(); return; }
+        var R = rounds[r], good = R.good, ch = R.ch;
+        h(levelHead(i, 'Which question gets a better answer?'));
+        quiz('Round ' + (r + 1) + ': Which question will teach us more?', ch, good, R.why, function () { r++; round(); });
+      }
+      round();
+      function checklist() {
+        var s = 'At the nursery, be a detective! Look for these things and check them off.';
+        h(levelHead(i, 'Nursery detective checklist') + story(s) + '<div class="card"><ul class="check" style="list-style:none;padding:0">' +
+          ['Find a native flower that is blue, purple, or yellow', 'Spot a bee or butterfly visiting a flower', 'Find a plant that blooms in fall or winter', 'Find a plant small enough for a pot', 'Ask your question from the Wonder Jar!']
+            .map(function (t) { return '<li><label style="display:flex;gap:10px;align-items:center;font-size:19px"><input type="checkbox" style="width:28px;height:28px"> ' + esc(t) + '</label></li>'; }).join('') +
+          '</ul><p class="muted">Bring this list on the trip (or print it at the end).</p></div><button class="big go" id="nx">Last Wonder Jar ▶</button>');
+        wireSpeak(s); say(s);
+        $('#nx').onclick = function () {
+          wonder(i, ['What is your favorite plant for bees, and why?', 'How did you become a plant expert?', 'What mistakes do people make when they plant a garden for bees?', 'If our team gives away seeds, which ones should we choose?']);
+        };
+      }
+    });
+}
+
+/* ===== finish: show + save questions ===== */
+function finish() {
+  hush();
+  var saving = !K.guest && K.token;
+  h('<div class="center"><div class="bigemoji">🏆🐝</div><h1>Bee Detective badge earned!</h1><p style="font-size:21px">' + esc(K.avatar) + ' ' + esc(K.name) + ' collected <b>' + G.pollen + '</b> pollen 🟡</p></div>' +
+    '<h2>🫙 My questions for the plant expert</h2><div class="jar"><ol class="qlist">' + G.jar.map(function (q) { return '<li>' + esc(q) + '</li>'; }).join('') + '</ol></div>' +
+    '<p class="muted">Pick your favorite 1 or 2 to ask at the nursery. Coach Dallas will bring everyone\'s questions.</p><div id="msg"></div>' +
+    '<button class="big go" id="pr">🖨️ Print my questions</button><button class="big ghost" id="mp">Back to the levels</button>');
+  say('You earned your Bee Detective badge! Here are your questions for the plant expert.');
+  $('#pr').onclick = function () { window.print(); };
+  $('#mp').onclick = map;
+  if (!saving) { $('#msg').innerHTML = '<p class="muted">Playing without saving, so show this screen to Coach Dallas or print it.</p>'; return; }
+  $('#msg').innerHTML = '<span class="spin"></span> Saving to your notebook…';
+  var entry = { id:'beegame-' + K.id + '-' + Date.now(), date:today(), type:'research', title:'Bee Detective game: questions for the expert',
+    answers: G.jar.map(function (q, n) { return { q:'Question ' + (n + 1), a:q }; }).concat([{ q:'Pollen score', a:String(G.pollen) }]) };
+  api('saveEntry', K.token, entry).then(function () {
+    $('#msg').innerHTML = '<p style="font-weight:800;color:var(--green)">✅ Saved to your notebook!</p>';
+  }).catch(function (e) { $('#msg').innerHTML = ''; showErr(e); });
+}
+
+/* ===== coach view: everyone's questions ===== */
+var C = {};
+function coachStart() {
+  h('<div class="brand">🐝 BEE DETECTIVE · COACH</div><h1>Kids\' expert questions</h1><p class="muted">Use your notebook coach password.</p>' +
+    '<input type="password" id="pw" placeholder="Coach password"><button class="big go" id="in">See questions</button><div id="msg"></div>');
+  $('#in').onclick = function () {
+    $('#msg').innerHTML = '<span class="spin"></span>';
+    api('coachSignIn', $('#pw').value).then(function (r) {
+      if (!r.ok) { $('#msg').innerHTML = '<div class="err">' + esc(r.msg || 'Wrong password.') + '</div>'; return; }
+      C.token = r.token; coachList();
+    }).catch(showErr);
+  };
+}
+function coachList() {
+  h('<div class="brand">🐝 BEE DETECTIVE · COACH</div><h1>Questions for the nursery expert</h1><div id="out"><span class="spin"></span> Loading…</div>');
+  Promise.all([api('coachEntries', C.token, ''), api('coachKids', C.token)]).then(function (res) {
+    var entries = (res[0] || []).filter(function (e) { return String(e.id).indexOf('beegame-') === 0; });
+    var kids = (res[1] || []).filter(function (k) { return k.active; });
+    var byKid = {}, all = {};
+    entries.forEach(function (e) {
+      var qsx = (e.answers || []).filter(function (a) { return /^Question/.test(a.q); }).map(function (a) { return a.a; });
+      var score = ((e.answers || []).filter(function (a) { return a.q === 'Pollen score'; })[0] || {}).a;
+      byKid[e.kidId] = { qs:qsx, score:score };
+      qsx.forEach(function (q) { var k = q.toLowerCase(); if (!all[k]) all[k] = { q:q, n:0, who:[] }; all[k].n++; all[k].who.push(e.kidId); });
+    });
+    var name = {}; kids.forEach(function (k) { name[k.id] = k.avatar + ' ' + k.name; });
+    var top = Object.keys(all).map(function (k) { return all[k]; }).sort(function (a, b) { return b.n - a.n; });
+    var played = kids.filter(function (k) { return byKid[k.id]; }), waiting = kids.filter(function (k) { return !byKid[k.id]; });
+    $('#out').innerHTML = '<p class="muted">' + played.length + ' of ' + kids.length + ' kids have finished the game.</p>' +
+      '<h2>All questions (most picked first)</h2><div class="card"><ol class="qlist">' + top.map(function (t) { return '<li>' + esc(t.q) + ' <span class="muted">· ' + t.n + ' kid' + (t.n === 1 ? '' : 's') + ': ' + esc(t.who.map(function (w) { return name[w] || w; }).join(', ')) + '</span></li>'; }).join('') + '</ol></div>' +
+      '<h2>By kid</h2><table>' + played.map(function (k) { return '<tr><td style="font-size:26px;width:44px">' + esc(k.avatar) + '</td><td><b>' + esc(k.name) + '</b> · ' + esc(byKid[k.id].score || 0) + ' pollen<br><span class="muted">' + esc(byKid[k.id].qs.join(' · ')) + '</span></td></tr>'; }).join('') +
+      waiting.map(function (k) { return '<tr style="opacity:.55"><td style="font-size:26px">' + esc(k.avatar) + '</td><td><b>' + esc(k.name) + '</b> · not yet</td></tr>'; }).join('') + '</table>' +
+      '<button class="big go" id="pr">🖨️ Print for the trip</button><button class="big ghost" id="again">↻ Refresh</button>';
+    $('#pr').onclick = function () { window.print(); };
+    $('#again').onclick = coachList;
+  }).catch(showErr);
+}
+
+if (COACH) coachStart(); else kidStart();
+</script>
+</body>
+</html>
